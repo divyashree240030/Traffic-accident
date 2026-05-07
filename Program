@@ -1,0 +1,127 @@
+ 
+import streamlit as st
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+import numpy as np
+import time
+from datetime import datetime
+
+st.set_page_config(
+    page_title="Traffic Accident Analytics",
+    page_icon="🚦",
+    layout="wide"
+)
+
+st.title("🚦 Traffic Accident Analytics System")
+st.markdown("### Real-Time Visualization Dashboard")
+
+def load_data():
+    df = pd.read_csv("traffic_accidents.csv")
+    return df
+
+df = load_data()
+
+st.sidebar.header("Filter Data")
+
+city = st.sidebar.multiselect(
+    "Select Location",
+    options=df["Location"].unique(),
+    default=df["Location"].unique()
+)
+
+weather = st.sidebar.multiselect(
+    "Select Weather",
+    options=df["Weather"].unique(),
+    default=df["Weather"].unique()
+)
+
+severity = st.sidebar.multiselect(
+    "Select Severity",
+    options=df["Severity"].unique(),
+    default=df["Severity"].unique()
+)
+
+filtered_df = df[
+    (df["Location"].isin(city)) &
+    (df["Weather"].isin(weather)) &
+    (df["Severity"].isin(severity))
+]
+
+st.sidebar.markdown("## Current Time")
+clock = st.sidebar.empty()
+
+col1, col2, col3, col4 = st.columns(4)
+
+col1.metric("Total Accidents", len(filtered_df))
+col2.metric("Fatal Cases", len(filtered_df[filtered_df["Severity"]=="High"]))
+col3.metric("Rainy Weather Cases", len(filtered_df[filtered_df["Weather"]=="Rain"]))
+col4.metric("Cities Covered", filtered_df["Location"].nunique())
+
+
+fig1 = px.bar(
+    filtered_df,
+    x="Weather",
+    color="Weather",
+    title="Accidents by Weather Condition"
+)
+st.plotly_chart(fig1, use_container_width=True)
+
+
+fig2 = px.pie(
+    filtered_df,
+    names="Severity",
+    title="Severity Distribution"
+)
+st.plotly_chart(fig2, use_container_width=True)
+
+
+fig3 = px.line(
+    filtered_df.groupby("Hour").size().reset_index(name="Count"),
+    x="Hour",
+    y="Count",
+    markers=True,
+    title="Peak Accident Hours"
+)
+st.plotly_chart(fig3, use_container_width=True)
+
+
+fig4 = px.bar(
+    filtered_df["Location"].value_counts().reset_index(),
+    x="index",
+    y="Location",
+    color="Location",
+    title="Top Accident Prone Areas"
+)
+st.plotly_chart(fig4, use_container_width=True)
+
+
+st.markdown("## 🔴 Live Accident Counter")
+
+placeholder = st.empty()
+
+count = 0
+
+for i in range(100):
+    clock.markdown(f"### {datetime.now().strftime('%H:%M:%S')}")
+    
+    count += np.random.randint(0, 3)
+
+    fig = go.Figure(go.Indicator(
+        mode="gauge+number",
+        value=count,
+        title={'text': "Live Accidents Today"},
+        gauge={
+            'axis': {'range': [0, 100]},
+            'bar': {'color': "red"}
+        }
+    ))
+
+    placeholder.plotly_chart(fig, use_container_width=True)
+    time.sleep(1)
+
+st.markdown("## Dataset Preview")
+st.dataframe(filtered_df)
+
+
+st.success("Traffic Accident Analytics Completed Successfully")
